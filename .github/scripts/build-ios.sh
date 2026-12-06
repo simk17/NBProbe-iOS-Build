@@ -110,7 +110,7 @@ PY
 
 build() {
     local mode="$BUILD_TYPE"
-    if [[ "$mode" != "compile" && "$mode" != "ipa" ]]; then
+    if [[ "$mode" != "compile" && "$mode" != "test" && "$mode" != "ipa" ]]; then
         printf '%s\n' 'Unknown build type'
         return 1
     fi
@@ -136,11 +136,16 @@ build() {
     local derived="$work/derived"
     xcodebuild -version
 
-    if [[ "$mode" == compile ]]; then
+    if [[ "$mode" == test ]]; then
         rm -f "$work/source-identity"
         xcodebuild -project "$project" -scheme NBProbe -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' -derivedDataPath "$derived" \
-            -parallel-testing-enabled NO test
+            -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 90 test
+        return
+    fi
+
+    if [[ "$mode" == compile ]]; then
+        rm -f "$work/source-identity"
         xcodebuild -project "$project" -scheme NBProbe -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath "$derived" \
             CODE_SIGNING_ALLOWED=NO build

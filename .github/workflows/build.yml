@@ -4,19 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: "compile 运行测试并导出未签名应用，ipa 签名并导出 IPA"
+        description: "compile 导出未签名应用，test 运行模拟器测试，ipa 签名并导出 IPA"
         required: true
         type: choice
         default: compile
         options:
           - compile
+          - test
           - ipa
 
 permissions:
   contents: read
 
 concurrency:
-  group: nbprobe-ios-build
+  group: nbprobe-ios-${{ inputs.build_type == 'test' && 'tests' || 'package' }}
   cancel-in-progress: false
 
 jobs:
