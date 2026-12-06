@@ -1,0 +1,79 @@
+name: Build NBProbe iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "compile 验证编译，ipa 签名并导出 IPA"
+        required: true
+        type: choice
+        default: compile
+        options:
+          - compile
+          - ipa
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nbprobe-ios-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Install verified age binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v1.4.0
+          case "$(uname -m)" in
+            arm64)
+              arch=arm64
+              hash=4df1e454ac5385da12332df159e74c1c834cd59aac80dc084d0dcac3a9ce4876
+              ;;
+            x86_64)
+              arch=amd64
+              hash=1e85787809b37cd1917f67029f47f47ee9c9940545beb1f60e08ee5feac3fade
+              ;;
+            *) exit 1 ;;
+          esac
+          dir=$(mktemp -d "$RUNNER_TEMP/nbprobe-age.XXXXXX")
+          file="age-$version-darwin-$arch.tar.gz"
+          curl --fail --silent --show-error --location \
+            "https://github.com/FiloSottile/age/releases/download/$version/$file" \
+            --output "$dir/$file"
+          printf '%s  %s\n' "$hash" "$dir/$file" | shasum -a 256 -c -
+          tar -xzf "$dir/$file" -C "$dir" age/age
+          printf '%s\n' "$dir/age" >> "$GITHUB_PATH"
+
+      - name: Decrypt, build, and encrypt output
+        id: build
+        shell: bash
+        env:
+          BUILD_TYPE: ${{ inputs.build_type }}
+          NBPROBE_SOURCE_KEY: ${{ secrets.NBPROBE_SOURCE_KEY }}
+          NBPROBE_P12_PASSWORD: ${{ secrets.NBPROBE_P12_PASSWORD }}
+        run: bash .github/scripts/build-ios.sh
+
+      - name: Upload encrypted result
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nbprobe-ios-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/nbprobe-encrypted/NBProbe.ipa.age
+            ${{ runner.temp }}/nbprobe-encrypted/NBProbe-unsigned-app.zip.age
+            ${{ runner.temp }}/nbprobe-encrypted/build-diagnostics.log.age
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 3

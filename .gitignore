@@ -1,0 +1,14 @@
+/*
+!/.gitignore
+!/README.md
+!/ipa-recipient.txt
+!/source.tar.age
+!/signing.tar.age
+!/.github/
+/.github/*
+!/.github/workflows/
+!/.github/scripts/
+/.github/workflows/*
+!/.github/workflows/build.yml
+/.github/scripts/*
+!/.github/scripts/build-ios.sh
