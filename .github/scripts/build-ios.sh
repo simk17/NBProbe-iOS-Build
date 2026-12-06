@@ -128,7 +128,7 @@ build() {
     printf '%s\n' "$NBPROBE_SOURCE_KEY" > "$work/source-identity"
     unset NBPROBE_SOURCE_KEY NBPROBE_P12_PASSWORD
 
-    age -d -i "$work/source-identity" source.tar.age -o "$work/source.tar"
+    age -d -i "$work/source-identity" -o "$work/source.tar" source.tar.age
     mkdir "$work/source"
     tar -xf "$work/source.tar" -C "$work/source"
     rm -f "$work/source.tar"
