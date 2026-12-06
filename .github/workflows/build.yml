@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: "compile 验证编译，ipa 签名并导出 IPA"
+        description: "compile 运行测试并导出未签名应用，ipa 签名并导出 IPA"
         required: true
         type: choice
         default: compile
@@ -61,6 +61,7 @@ jobs:
         shell: bash
         env:
           BUILD_TYPE: ${{ inputs.build_type }}
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
           NBPROBE_SOURCE_KEY: ${{ secrets.NBPROBE_SOURCE_KEY }}
           NBPROBE_P12_PASSWORD: ${{ secrets.NBPROBE_P12_PASSWORD }}
         run: bash .github/scripts/build-ios.sh

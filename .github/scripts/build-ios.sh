@@ -139,8 +139,8 @@ build() {
     if [[ "$mode" == compile ]]; then
         rm -f "$work/source-identity"
         xcodebuild -project "$project" -scheme NBProbe -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
-            CODE_SIGNING_ALLOWED=NO build-for-testing
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' -derivedDataPath "$derived" \
+            -parallel-testing-enabled NO test
         xcodebuild -project "$project" -scheme NBProbe -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath "$derived" \
             CODE_SIGNING_ALLOWED=NO build
