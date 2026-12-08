@@ -138,8 +138,21 @@ build() {
 
     if [[ "$mode" == test ]]; then
         rm -f "$work/source-identity"
+        local simulator
+        simulator=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+runtimes = json.load(sys.stdin)["devices"]
+def version(runtime):
+    return tuple(map(int, runtime.split(".iOS-")[-1].split("-")))
+for runtime in sorted((r for r in runtimes if ".iOS-" in r), key=version, reverse=True):
+    for device in runtimes[runtime]:
+        if device["name"].startswith("iPhone") and device.get("isAvailable"):
+            print(device["udid"])
+            sys.exit(0)
+sys.exit("No available iPhone simulator runtime")
+')
         xcodebuild -project "$project" -scheme NBProbe -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' -derivedDataPath "$derived" \
+            -destination "platform=iOS Simulator,id=$simulator" -derivedDataPath "$derived" \
             -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 90 test
         return
     fi
